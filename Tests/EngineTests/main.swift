@@ -1,6 +1,6 @@
-// GestureEngineTests.swift
+// Tests/EngineTests/main.swift
 // Plain executable test for GestureEngine (no XCTest needed, runs in CI):
-//   swiftc -O TrackpadMiddleDrag/GestureEngine.swift Tests/GestureEngineTests.swift -o engine-tests
+//   swiftc -O TrackpadMiddleDrag/GestureEngine.swift Tests/EngineTests/main.swift -o engine-tests
 //   ./engine-tests
 
 import Foundation

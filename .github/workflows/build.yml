@@ -19,16 +19,18 @@ jobs:
 
       - name: Gesture engine tests
         run: |
-          swiftc -O TrackpadMiddleDrag/GestureEngine.swift Tests/GestureEngineTests.swift -o engine-tests
+          swiftc -O TrackpadMiddleDrag/GestureEngine.swift Tests/EngineTests/main.swift -o engine-tests
           ./engine-tests
 
       - name: MultitouchSupport symbol smoke test
+        if: ${{ !cancelled() }}
         run: |
           clang -Wall -Wextra -Werror TrackpadMiddleDrag/MTBridge.c Tests/mt_smoke.c \
             -framework CoreFoundation -o mt-smoke
           ./mt-smoke
 
       - name: Build with Xcode (Release, universal, ad-hoc signed)
+        if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           xcodebuild -project TrackpadMiddleDrag.xcodeproj \
@@ -42,6 +44,7 @@ jobs:
           cp -R DerivedData/Build/Products/Release/TrackpadMiddleDrag.app dist/
 
       - name: Build with command line script (no Xcode project)
+        if: ${{ !cancelled() }}
         run: scripts/build.sh
 
       - name: Verify bundle
