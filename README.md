@@ -27,8 +27,14 @@ brew tap wereniha/middleclick https://github.com/wereniha/middleclick
 ```
 
 ```bash
+brew trust wereniha/middleclick
+```
+
+```bash
 brew install --cask trackpad-middle-drag
 ```
+
+Вторая команда нужна в новых версиях Homebrew: без неё brew отказывается ставить программы из сторонних репозиториев («Refusing to load cask … from untrusted tap»). Если ваша версия brew пишет, что команды `trust` нет, — просто пропустите её.
 
 Cask сам снимает карантин с приложения, поэтому macOS не блокирует запуск. Запустите **TrackpadMiddleDrag** из «Программ» (или Spotlight). В строке меню появится значок руки. Значка в Dock нет — это нормально.
 

@@ -103,7 +103,7 @@ jobs:
             gh release create "$TAG" dist/TrackpadMiddleDrag.zip \
               --target "$GITHUB_SHA" \
               --title "Trackpad Middle Drag $VERSION" \
-              --notes "Install: brew tap wereniha/middleclick https://github.com/wereniha/middleclick && brew install --cask trackpad-middle-drag. Manual: download TrackpadMiddleDrag.zip, unzip, move to /Applications, run xattr -dr com.apple.quarantine /Applications/TrackpadMiddleDrag.app."
+              --notes "Install: brew tap wereniha/middleclick https://github.com/wereniha/middleclick && brew trust wereniha/middleclick && brew install --cask trackpad-middle-drag. Manual: download TrackpadMiddleDrag.zip, unzip, move to /Applications, run xattr -dr com.apple.quarantine /Applications/TrackpadMiddleDrag.app."
             echo "Created release $TAG"
           fi
 
@@ -114,6 +114,8 @@ jobs:
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: |
           brew tap wereniha/middleclick "https://github.com/${{ github.repository }}"
+          # Recent Homebrew refuses casks from third-party taps until trusted.
+          brew trust wereniha/middleclick || echo "brew trust not available in this Homebrew version"
           brew install --cask trackpad-middle-drag
           APP=/Applications/TrackpadMiddleDrag.app
           test -d "$APP"
