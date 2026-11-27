@@ -1,0 +1,82 @@
+name: Build macOS app
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swiftc --version
+
+      - name: Gesture engine tests
+        run: |
+          swiftc -O TrackpadMiddleDrag/GestureEngine.swift Tests/GestureEngineTests.swift -o engine-tests
+          ./engine-tests
+
+      - name: MultitouchSupport symbol smoke test
+        run: |
+          clang -Wall -Wextra -Werror TrackpadMiddleDrag/MTBridge.c Tests/mt_smoke.c \
+            -framework CoreFoundation -o mt-smoke
+          ./mt-smoke
+
+      - name: Build with Xcode (Release, universal, ad-hoc signed)
+        run: |
+          set -o pipefail
+          xcodebuild -project TrackpadMiddleDrag.xcodeproj \
+            -scheme TrackpadMiddleDrag \
+            -configuration Release \
+            -derivedDataPath DerivedData \
+            -destination 'generic/platform=macOS' \
+            CODE_SIGN_IDENTITY=- \
+            build 2>&1 | tee xcodebuild.log | grep -E "error:|warning:|\*\* BUILD"
+          mkdir -p dist
+          cp -R DerivedData/Build/Products/Release/TrackpadMiddleDrag.app dist/
+
+      - name: Build with command line script (no Xcode project)
+        run: scripts/build.sh
+
+      - name: Verify bundle
+        run: |
+          APP=dist/TrackpadMiddleDrag.app
+          plutil -lint "$APP/Contents/Info.plist"
+          plutil -p "$APP/Contents/Info.plist"
+          lipo -info "$APP/Contents/MacOS/TrackpadMiddleDrag"
+          codesign --verify --deep --verbose=2 "$APP"
+          codesign -dv "$APP" 2>&1 | head -20
+
+      - name: Launch smoke test
+        run: |
+          APP=dist/TrackpadMiddleDrag.app
+          "$APP/Contents/MacOS/TrackpadMiddleDrag" &
+          PID=$!
+          sleep 6
+          if ! kill -0 $PID 2>/dev/null; then
+            echo "App exited or crashed during startup"; exit 1
+          fi
+          kill -TERM $PID
+          sleep 2
+          if kill -0 $PID 2>/dev/null; then
+            echo "App did not exit on SIGTERM"; kill -9 $PID; exit 1
+          fi
+          echo "App started and exited cleanly"
+
+      - name: Package
+        run: |
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent TrackpadMiddleDrag.app TrackpadMiddleDrag.zip
+          shasum -a 256 TrackpadMiddleDrag.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrackpadMiddleDrag-app
+          path: dist/TrackpadMiddleDrag.zip
+          if-no-files-found: error
