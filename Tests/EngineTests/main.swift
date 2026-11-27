@@ -7,11 +7,12 @@ import Foundation
 
 final class Recorder: GestureOutput {
     var events: [String] = []
-    var downs = 0, ups = 0
+    var downs = 0, ups = 0, clicks = 0
     var totalDX = 0.0, totalDY = 0.0
     func gestureBeginDrag() { downs += 1; events.append("down") }
     func gestureMove(dx: Double, dy: Double) { totalDX += dx; totalDY += dy; events.append("move") }
     func gestureEndDrag() { ups += 1; events.append("up") }
+    func gestureClick() { clicks += 1; events.append("click") }
     var isDown: Bool { downs > ups }
 }
 
@@ -190,15 +191,118 @@ do {
     expect(h.rec.downs == 2 && h.rec.ups == 2, "two balanced drags")
 }
 
+// 14. Tap: three fingers briefly, no movement -> one middle click.
+do {
+    let h = Harness()
+    h.frame(1); h.frame(2); for _ in 0..<5 { h.frame(3) }; h.frame(2); h.frame(0)
+    expect(h.rec.clicks == 1 && h.rec.downs == 0, "tap gives one click, got \(h.rec.events)")
+}
+
+// 15. Too long a touch is not a tap.
+do {
+    let h = Harness()
+    for _ in 0..<40 { h.frame(3) }   // 400 ms
+    h.frame(0)
+    expect(h.rec.clicks == 0, "long touch is not a tap")
+}
+
+// 16. Four fingers are not a three-finger tap.
+do {
+    let h = Harness()
+    h.frame(3); h.frame(4); h.frame(4); h.frame(3); h.frame(0)
+    expect(h.rec.clicks == 0, "4-finger touch is not a tap")
+}
+
+// 17. A drag is not followed by a tap click.
+do {
+    let h = Harness()
+    for _ in 0..<6 { h.frame(3) }
+    h.frame(3, x: 0.6)
+    h.frame(0)
+    expect(h.rec.clicks == 0 && h.rec.downs == 1 && h.rec.ups == 1, "drag only, no tap")
+}
+
+// 18. Tap disabled.
+do {
+    let h = Harness { $0.tapEnabled = false }
+    for _ in 0..<5 { h.frame(3) }; h.frame(0)
+    expect(h.rec.clicks == 0, "tap disabled")
+}
+
+// 19. Four-finger mode.
+do {
+    let h = Harness { $0.requiredFingers = 4 }
+    for _ in 0..<5 { h.frame(3) }; h.frame(0)
+    expect(h.rec.clicks == 0, "3 fingers ignored in 4-finger mode")
+    for _ in 0..<5 { h.frame(4) }; h.frame(0)
+    expect(h.rec.clicks == 1, "4-finger tap")
+    for _ in 0..<6 { h.frame(4) }; h.frame(4, x: 0.6); h.frame(0)
+    expect(h.rec.downs == 1 && h.rec.ups == 1, "4-finger drag")
+}
+
+// 20. Physical click with three fingers becomes middle; no extra tap.
+do {
+    let h = Harness()
+    for _ in 0..<5 { h.frame(3) }
+    expect(h.engine.hardwareButtonDown(now: h.t) == .convertToMiddle, "convert down")
+    h.frame(3); h.frame(3, x: 0.6)    // movement while physically held: no own drag
+    expect(h.rec.downs == 0, "no drag while hardware button held")
+    expect(h.engine.hardwareButtonUp(now: h.t) == .convertToMiddle, "convert up")
+    h.frame(0)
+    expect(h.rec.clicks == 0, "no tap after physical click")
+}
+
+// 21. Physical click with two fingers passes through (right click etc.).
+do {
+    let h = Harness()
+    h.frame(2); h.frame(2)
+    expect(h.engine.hardwareButtonDown(now: h.t) == .pass, "2 fingers pass")
+    expect(h.engine.hardwareButtonUp(now: h.t) == .pass, "2 fingers up pass")
+}
+
+// 22. Physical click during a drag is swallowed (button already held).
+do {
+    let h = Harness()
+    for _ in 0..<6 { h.frame(3) }
+    h.frame(3, x: 0.6)
+    expect(h.engine.hardwareButtonDown(now: h.t) == .swallow, "swallow down during drag")
+    expect(h.engine.hardwareButtonUp(now: h.t) == .swallow, "swallow up during drag")
+    expect(h.rec.isDown, "drag still held")
+    h.frame(0)
+    expect(!h.rec.isDown, "released on lift")
+}
+
+// 23. Physical click disabled or engine inactive passes through.
+do {
+    let h = Harness { $0.physicalClickEnabled = false }
+    for _ in 0..<3 { h.frame(3) }
+    expect(h.engine.hardwareButtonDown(now: h.t) == .pass, "physical click disabled")
+}
+
+// 24. Drag disabled: no button hold; moving tap is not a click.
+do {
+    let h = Harness { $0.dragEnabled = false }
+    for _ in 0..<6 { h.frame(3) }
+    h.frame(3, x: 0.6)
+    h.frame(0)
+    expect(h.rec.downs == 0 && h.rec.clicks == 0, "no drag, moved touch is not a tap")
+}
+
 // 13. Randomised stress: down/up always balanced, never ends pressed.
 do {
     var rng = SystemRandomNumberGenerator()
     for _ in 0..<500 {
-        let h = Harness { $0.pressOnTouch = Bool.random(using: &rng) }
+        let h = Harness {
+            $0.pressOnTouch = Bool.random(using: &rng)
+            $0.dragEnabled = Int.random(in: 0..<4, using: &rng) != 0
+        }
         for _ in 0..<200 {
             let r = Int.random(in: 0..<10, using: &rng)
             switch r {
             case 0: h.engine.tick(now: h.t + Double.random(in: 0...1, using: &rng))
+            case 9:
+                _ = Bool.random(using: &rng) ? h.engine.hardwareButtonDown(now: h.t)
+                                             : h.engine.hardwareButtonUp(now: h.t)
             case 1: h.frame(Int.random(in: 0...5, using: &rng), device: UInt.random(in: 1...2, using: &rng))
             default: h.frame(3, x: Double.random(in: 0.2...0.8, using: &rng),
                              y: Double.random(in: 0.2...0.8, using: &rng))

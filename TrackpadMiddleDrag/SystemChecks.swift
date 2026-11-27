@@ -74,28 +74,42 @@ enum ConflictDetector {
     }
 
     /// Best-effort: reads the preference keys macOS uses for trackpad
-    /// gestures. Values: 0 = off / moved to four fingers, non-zero = three fingers.
-    static func detect() -> [GestureConflict] {
+    /// gestures. Values: 0 = off / moved to another finger count, non-zero = on.
+    static func detect(fingers: Int) -> [GestureConflict] {
         var result: [GestureConflict] = []
-        if (intValue("TrackpadThreeFingerDrag") ?? 0) != 0 {
-            result.append(.init(id: "drag",
-                                title: "Включено «Перетягивание тремя пальцами»",
-                                fix: "Универсальный доступ → Управление указателем → Параметры трекпада: выключите перетягивание или выберите другой способ."))
-        }
-        if (intValue("TrackpadThreeFingerHorizSwipeGesture") ?? 0) != 0 {
-            result.append(.init(id: "hswipe",
-                                title: "Смахивание между полноэкранными приложениями тремя пальцами",
-                                fix: "Трекпад → Другие жесты: выберите «четырьмя пальцами» или «Выкл»."))
-        }
-        if (intValue("TrackpadThreeFingerVertSwipeGesture") ?? 0) != 0 {
-            result.append(.init(id: "vswipe",
-                                title: "Mission Control / Exposé тремя пальцами",
-                                fix: "Трекпад → Другие жесты: для Mission Control и Exposé выберите «четырьмя пальцами» или «Выкл»."))
-        }
-        if (intValue("TrackpadThreeFingerTapGesture") ?? 0) != 0 {
-            result.append(.init(id: "tap",
-                                title: "Поиск по касанию тремя пальцами",
-                                fix: "Трекпад → Выбор и нажатие → «Поиск и детекторы данных»: выберите «Нажатие с усилием одним пальцем»."))
+        func on(_ key: String) -> Bool { (intValue(key) ?? 0) != 0 }
+        if fingers == 3 {
+            if on("TrackpadThreeFingerDrag") {
+                result.append(.init(id: "drag",
+                                    title: "Включено «Перетягивание тремя пальцами»",
+                                    fix: "Универсальный доступ → Управление указателем → Параметры трекпада: выключите перетягивание или выберите другой способ."))
+            }
+            if on("TrackpadThreeFingerHorizSwipeGesture") {
+                result.append(.init(id: "hswipe",
+                                    title: "Смахивание между полноэкранными приложениями тремя пальцами",
+                                    fix: "Трекпад → Другие жесты: выберите «четырьмя пальцами» или «Выкл»."))
+            }
+            if on("TrackpadThreeFingerVertSwipeGesture") {
+                result.append(.init(id: "vswipe",
+                                    title: "Mission Control / App Exposé тремя пальцами",
+                                    fix: "Трекпад → Другие жесты: для Mission Control и App Exposé выберите «четырьмя пальцами» или «Выкл»."))
+            }
+            if on("TrackpadThreeFingerTapGesture") {
+                result.append(.init(id: "tap",
+                                    title: "Поиск по касанию тремя пальцами",
+                                    fix: "Трекпад → Выбор и нажатие → «Поиск и детекторы данных»: выберите «Нажатие с усилием одним пальцем»."))
+            }
+        } else if fingers == 4 {
+            if on("TrackpadFourFingerHorizSwipeGesture") {
+                result.append(.init(id: "hswipe4",
+                                    title: "Смахивание между полноэкранными приложениями четырьмя пальцами",
+                                    fix: "Трекпад → Другие жесты: выберите «тремя пальцами» или «Выкл»."))
+            }
+            if on("TrackpadFourFingerVertSwipeGesture") {
+                result.append(.init(id: "vswipe4",
+                                    title: "Mission Control / App Exposé четырьмя пальцами",
+                                    fix: "Трекпад → Другие жесты: выберите «тремя пальцами» или «Выкл»."))
+            }
         }
         return result
     }

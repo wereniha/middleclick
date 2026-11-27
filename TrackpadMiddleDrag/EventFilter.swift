@@ -1,11 +1,12 @@
 // EventFilter.swift
-// Optional active CGEventTap. It does not read finger data (CGEvent has no
-// public multitouch fields); it only removes side effects while the
-// three-finger gesture is in progress:
-//   * scroll-wheel events (in HOI4 the wheel zooms the map; two fingers that
-//     land before the third would otherwise zoom),
-//   * hardware cursor movement that would fight with our synthetic drag,
-//   * optionally, system gesture events (experimental).
+// Active CGEventTap at the HID level (same place MiddleClick uses). It does
+// not read finger data (CGEvent has no public multitouch fields). It:
+//   * converts a physical click made with N fingers into a middle click,
+//   * removes scroll-wheel events while the drag gesture is in progress
+//     (in HOI4 the wheel zooms the map; two fingers that land before the third
+//     would otherwise zoom),
+//   * removes hardware cursor movement that would fight with the synthetic drag,
+//   * optionally drops system gesture events (experimental).
 
 import CoreGraphics
 import Foundation
@@ -16,9 +17,18 @@ struct FilterPolicy {
 }
 
 final class EventFilter {
-    /// Provides the current gesture state. Must be fast and thread-safe.
+    /// Current gesture state. Must be fast and thread-safe.
     var stateProvider: (() -> GestureSnapshot)?
-    var policy = FilterPolicy()
+    /// Physical button pressed / released. Return what to do with the event.
+    var onHardwareDown: (() -> HardwareClickAction)?
+    var onHardwareUp: (() -> HardwareClickAction)?
+
+    private let policyLock = NSLock()
+    private var _policy = FilterPolicy()
+    var policy: FilterPolicy {
+        get { policyLock.lock(); defer { policyLock.unlock() }; return _policy }
+        set { policyLock.lock(); _policy = newValue; policyLock.unlock() }
+    }
 
     /// Seconds after a drag ends during which scrolling is still dropped
     /// (fingers rarely lift at the same instant; momentum scrolling).
@@ -28,6 +38,8 @@ final class EventFilter {
     private var thread: Thread?
     private var runLoop: CFRunLoop?
     private(set) var isRunning = false
+
+    private static let centerButton = Int64(CGMouseButton.center.rawValue)
 
     // Raw NSEvent types that are not exposed as CGEventType cases.
     private static let gestureTypes: [UInt32] = [
@@ -47,13 +59,15 @@ final class EventFilter {
     func start() -> Bool {
         if isRunning { return true }
 
+        let types: [CGEventType] = [.leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp,
+                                    .leftMouseDragged, .rightMouseDragged,
+                                    .scrollWheel, .mouseMoved]
         var mask: CGEventMask = 0
-        mask |= CGEventMask(1) << CGEventType.scrollWheel.rawValue
-        mask |= CGEventMask(1) << CGEventType.mouseMoved.rawValue
+        for t in types { mask |= CGEventMask(1) << t.rawValue }
         for t in Self.gestureTypes { mask |= CGEventMask(1) << CGEventMask(t) }
 
         let refcon = Unmanaged.passUnretained(self).toOpaque()
-        guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap,
+        guard let tap = CGEvent.tapCreate(tap: .cghidEventTap,
                                           place: .headInsertEventTap,
                                           options: .defaultTap,
                                           eventsOfInterest: mask,
@@ -93,21 +107,39 @@ final class EventFilter {
     }
 
     fileprivate func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+        let pass = Unmanaged.passUnretained(event)
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-            return Unmanaged.passUnretained(event)
+            return pass
         }
         if event.getIntegerValueField(.eventSourceUserData) == syntheticEventMarker {
-            return Unmanaged.passUnretained(event)
+            return pass
         }
-        guard let state = stateProvider?() else { return Unmanaged.passUnretained(event) }
 
+        switch type {
+        case .leftMouseDown, .rightMouseDown:
+            return apply(onHardwareDown?() ?? .pass, to: event, as: .otherMouseDown)
+
+        case .leftMouseUp, .rightMouseUp:
+            return apply(onHardwareUp?() ?? .pass, to: event, as: .otherMouseUp)
+
+        default:
+            break
+        }
+
+        guard let state = stateProvider?() else { return pass }
+        let policy = self.policy
         let now = ProcessInfo.processInfo.systemUptime
         // armed/dragging only happen while the engine is active (enabled,
         // permissions granted, allowed app in front).
         let gestureInProgress = state.phase == .armed || state.phase == .dragging
 
         switch type {
+        case .leftMouseDragged, .rightMouseDragged:
+            if state.hardwareHeld {
+                return apply(.convertToMiddle, to: event, as: .otherMouseDragged)
+            }
+
         case .scrollWheel:
             guard policy.blockScroll else { break }
             if gestureInProgress || now - state.lastDragEndTime < scrollGraceAfterDrag {
@@ -123,7 +155,21 @@ final class EventFilter {
         default:
             if policy.blockSystemGestures && gestureInProgress { return nil }
         }
-        return Unmanaged.passUnretained(event)
+        return pass
+    }
+
+    private func apply(_ action: HardwareClickAction, to event: CGEvent,
+                       as newType: CGEventType) -> Unmanaged<CGEvent>? {
+        switch action {
+        case .pass:
+            return Unmanaged.passUnretained(event)
+        case .swallow:
+            return nil
+        case .convertToMiddle:
+            event.type = newType
+            event.setIntegerValueField(.mouseEventButtonNumber, value: Self.centerButton)
+            return Unmanaged.passUnretained(event)
+        }
     }
 }
 

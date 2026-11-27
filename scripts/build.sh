@@ -26,6 +26,7 @@ SWIFT_FILES=(
   "$SRC/SystemChecks.swift"
   "$SRC/MenuView.swift"
   "$SRC/HelpView.swift"
+  "$SRC/DiagnosticLog.swift"
 )
 
 BINARIES=()
@@ -39,7 +40,7 @@ for ARCH in $ARCHS; do
     -module-name "$NAME" \
     "${SWIFT_FILES[@]}" "$OUT/obj/MTBridge-$ARCH.o" \
     -framework AppKit -framework SwiftUI -framework ServiceManagement \
-    -framework CoreFoundation -framework ApplicationServices \
+    -framework CoreFoundation -framework ApplicationServices -framework IOKit \
     -o "$OUT/obj/$NAME-$ARCH"
   BINARIES+=("$OUT/obj/$NAME-$ARCH")
 done

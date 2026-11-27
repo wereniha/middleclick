@@ -15,6 +15,7 @@
 		635388E565F33FB3F0401431 /* SystemChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB41930F2C081823F5E6BB4 /* SystemChecks.swift */; };
 		B8E2E11546996E8E2B40FA0B /* MenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3945F603AEC343EE72ADBE76 /* MenuView.swift */; };
 		00F28ABEBAA3D58D59022D65 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC39725612A59D49219A897 /* HelpView.swift */; };
+		776F6375A94253747AC11998 /* DiagnosticLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B1B888FAFE58ADB6693B690 /* DiagnosticLog.swift */; };
 		D3E55E82109209B67F9B7A3F /* MTBridge.c in Sources */ = {isa = PBXBuildFile; fileRef = 5584911FF74022C1738FE4F7 /* MTBridge.c */; };
 /* End PBXBuildFile section */
 
@@ -28,6 +29,7 @@
 		7AB41930F2C081823F5E6BB4 /* SystemChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SystemChecks.swift"; sourceTree = "<group>"; };
 		3945F603AEC343EE72ADBE76 /* MenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MenuView.swift"; sourceTree = "<group>"; };
 		EAC39725612A59D49219A897 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HelpView.swift"; sourceTree = "<group>"; };
+		2B1B888FAFE58ADB6693B690 /* DiagnosticLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DiagnosticLog.swift"; sourceTree = "<group>"; };
 		5584911FF74022C1738FE4F7 /* MTBridge.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = "MTBridge.c"; sourceTree = "<group>"; };
 		76C5C3DC15BF47F4A0F6088B /* MTBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "MTBridge.h"; sourceTree = "<group>"; };
 		834AC7D2AEA7D403CFF018FA /* TrackpadMiddleDrag-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "TrackpadMiddleDrag-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -72,6 +74,7 @@
 				7AB41930F2C081823F5E6BB4 /* SystemChecks.swift */,
 				3945F603AEC343EE72ADBE76 /* MenuView.swift */,
 				EAC39725612A59D49219A897 /* HelpView.swift */,
+				2B1B888FAFE58ADB6693B690 /* DiagnosticLog.swift */,
 				5584911FF74022C1738FE4F7 /* MTBridge.c */,
 				76C5C3DC15BF47F4A0F6088B /* MTBridge.h */,
 				834AC7D2AEA7D403CFF018FA /* TrackpadMiddleDrag-Bridging-Header.h */,
@@ -157,6 +160,7 @@
 				635388E565F33FB3F0401431 /* SystemChecks.swift in Sources */,
 				B8E2E11546996E8E2B40FA0B /* MenuView.swift in Sources */,
 				00F28ABEBAA3D58D59022D65 /* HelpView.swift in Sources */,
+				776F6375A94253747AC11998 /* DiagnosticLog.swift in Sources */,
 				D3E55E82109209B67F9B7A3F /* MTBridge.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -219,7 +223,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -229,12 +233,14 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.0;
 				OTHER_LDFLAGS = (
 					"-framework",
 					"CoreFoundation",
 					"-framework",
 					"ApplicationServices",
+					"-framework",
+					"IOKit",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = local.TrackpadMiddleDrag;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -249,7 +255,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -259,12 +265,14 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.0;
 				OTHER_LDFLAGS = (
 					"-framework",
 					"CoreFoundation",
 					"-framework",
 					"ApplicationServices",
+					"-framework",
+					"IOKit",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = local.TrackpadMiddleDrag;
 				PRODUCT_NAME = "$(TARGET_NAME)";

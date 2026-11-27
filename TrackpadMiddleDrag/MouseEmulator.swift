@@ -64,6 +64,14 @@ final class MouseEmulator: GestureOutput {
         onButtonStateChange?(false)
     }
 
+    func gestureClick() {
+        lock.lock(); defer { lock.unlock() }
+        guard !isButtonDown else { return }
+        let p = currentCursorLocation()
+        post(type: .otherMouseDown, at: p, dx: 0, dy: 0)
+        post(type: .otherMouseUp, at: p, dx: 0, dy: 0)
+    }
+
     /// Emergency release: posts Middle Up even if we think it is not pressed.
     /// Posting an extra "up" is harmless.
     func forceRelease() {

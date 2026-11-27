@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: macos-15
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -83,3 +85,42 @@ jobs:
           name: TrackpadMiddleDrag-app
           path: dist/TrackpadMiddleDrag.zip
           if-no-files-found: error
+
+      # Homebrew (Casks/trackpad-middle-drag.rb) downloads
+      # releases/latest/download/TrackpadMiddleDrag.zip, so every push to the
+      # default branch publishes the zip as release v<CFBundleShortVersionString>.
+      - name: Publish GitHub release
+        if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(plutil -extract CFBundleShortVersionString raw TrackpadMiddleDrag/Info.plist)
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/TrackpadMiddleDrag.zip --clobber
+            echo "Updated asset of existing release $TAG"
+          else
+            gh release create "$TAG" dist/TrackpadMiddleDrag.zip \
+              --target "$GITHUB_SHA" \
+              --title "Trackpad Middle Drag $VERSION" \
+              --notes "Install: brew tap wereniha/middleclick https://github.com/wereniha/middleclick && brew install --cask trackpad-middle-drag. Manual: download TrackpadMiddleDrag.zip, unzip, move to /Applications, run xattr -dr com.apple.quarantine /Applications/TrackpadMiddleDrag.app."
+            echo "Created release $TAG"
+          fi
+
+      - name: Homebrew install test (tap + cask from the published release)
+        if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          brew tap wereniha/middleclick "https://github.com/${{ github.repository }}"
+          brew install --cask trackpad-middle-drag
+          APP=/Applications/TrackpadMiddleDrag.app
+          test -d "$APP"
+          if xattr "$APP" | grep -q com.apple.quarantine; then
+            echo "quarantine attribute still present"; exit 1
+          fi
+          codesign --verify --deep "$APP"
+          brew uninstall --cask trackpad-middle-drag
+          test ! -d "$APP"
+          echo "brew install/uninstall OK"
