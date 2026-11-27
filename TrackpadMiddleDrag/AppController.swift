@@ -63,7 +63,7 @@ final class AppController: ObservableObject {
     private var loading = true
 
     // Written from the MultitouchSupport thread, read on main.
-    nonisolated(unsafe) private let frameFlagLock = NSLock()
+    private let frameFlagLock = NSLock()
     nonisolated(unsafe) private var sawFrame = false
 
     init() {

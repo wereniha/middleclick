@@ -14,8 +14,8 @@ enum Permissions {
     static var inputMonitoringGranted: Bool { CGPreflightListenEventAccess() }
 
     static func requestAccessibility() {
-        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+        // Value of kAXTrustedCheckOptionPrompt (its Swift type differs between SDKs).
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
         _ = CGRequestPostEventAccess()
     }
 
