@@ -28,7 +28,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           clang -Wall -Wextra -Werror TrackpadMiddleDrag/MTBridge.c Tests/mt_smoke.c \
-            -framework CoreFoundation -o mt-smoke
+            -framework CoreFoundation -framework IOKit -o mt-smoke
           ./mt-smoke
 
       - name: Build with Xcode (Release, universal, ad-hoc signed)
